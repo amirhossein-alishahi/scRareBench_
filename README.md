@@ -3,6 +3,7 @@
 **Rare-cell-aware, scIB-compatible benchmarking for single-cell RNA-seq integration latent spaces**
 
 [![Release](https://img.shields.io/badge/release-1.0.0-blue)](https://github.com/amirhossein-alishahi/scRareBench_/releases)
+[![CI](https://github.com/amirhossein-alishahi/scRareBench_/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/amirhossein-alishahi/scRareBench_/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.11-blue)](#installation)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Benchmark seed](https://img.shields.io/badge/benchmark_seed-42-6d4aff)](#reproducibility)
@@ -144,6 +145,23 @@ runtime_report = setup_runtime(
 ```
 
 You can also preinstall method dependencies with pip, conda, uv, Docker, or another environment manager.
+
+---
+
+# Quick start: run a complete example on your CPU
+
+No dataset download, GPU, external integration model, or placeholder function is needed. The example creates 120 synthetic cells across two batches and evaluates an uncorrected PCA baseline, including rare-cell diagnostics, an interactive HTML report, a PDF summary and a result bundle.
+
+After installing Python 3.11 or 3.12:
+
+```bash
+git clone https://github.com/amirhossein-alishahi/scRareBench_.git
+cd scRareBench_
+python -m pip install .
+python examples/quickstart.py --output-dir scrarebench_quickstart
+```
+
+Open `scrarebench_quickstart/interactive_report.html` in your browser. The output directory must be empty or new. The example is a software smoke test, **not** a biological benchmark or an integration method; it explicitly disables the computationally heavier scIB backend. Full scIB evaluation remains enabled by default in the main API, and the [study notebooks](notebooks/high_level/README.md) retain their original reproducibility pins.
 
 ---
 
