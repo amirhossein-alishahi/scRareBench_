@@ -66,3 +66,49 @@ jobs:
           assert callable(scrarebench.setup_runtime)  # runtime.py is stdlib-only by design
           print('VCS bootstrap smoke: OK', scrarebench.__version__)
           PY
+
+  # One-time publication of the stable 1.0.0 checkpoint, only after the
+  # complete test matrix succeeds on main. Never move an existing tag.
+  publish-v1:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: scrarebench-release-v1-0-0
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish tested v1.0.0 checkpoint once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v1.0.0
+          if ! grep -Fxq '__version__ = "1.0.0"' src/scrarebench/_version.py; then
+            echo "Not version 1.0.0; skipping one-time publication."
+            exit 0
+          fi
+          refs="$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")"
+          if [[ -n "$refs" ]]; then
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "Release already exists; leaving tag and release untouched."
+              exit 0
+            fi
+            target="$(printf '%s\n' "$refs" | awk -v ref="refs/tags/$tag^{}" '$2 == ref {print $1}')"
+            if [[ -z "$target" ]]; then
+              target="$(printf '%s\n' "$refs" | awk -v ref="refs/tags/$tag" '$2 == ref {print $1}')"
+            fi
+            if [[ "$target" != "$GITHUB_SHA" ]]; then
+              echo "::error::Existing tag points to another commit; manual release review required."
+              exit 1
+            fi
+            gh release create "$tag" --verify-tag --repo "$GITHUB_REPOSITORY" --title "scRareBench 1.0.0" --notes "Stable paper-reproducibility checkpoint. The full Python 3.11/3.12 CI matrix passed. See CHANGELOG.md for the benchmark contract and historical notebook pins."
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --title "scRareBench 1.0.0" --notes "Stable paper-reproducibility checkpoint. The full Python 3.11/3.12 CI matrix passed. See CHANGELOG.md for the benchmark contract and historical notebook pins."
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY"
